@@ -5,6 +5,13 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Databricks Job ID to validate"
+        required: false
+        default: "1037895151351575"
+        type: string
 
 jobs:
   validate-and-test:
@@ -28,16 +35,12 @@ jobs:
 
       - name: Lint and check formatting with Ruff
         run: |
-          ruff check src/
-          python -m compileall src/
+          ruff check src/ tests/
+          python -m compileall src/ tests/
 
       - name: Run unit tests
         run: |
-          if [ -d tests ] && [ -n "$(find tests -name 'test_*.py' -o -name '*_test.py')" ]; then
-            pytest -v
-          else
-            echo "No test files found under tests/; skipping pytest."
-          fi
+          pytest -v
 
       - name: Validate Gold CSV partition schema
         run: |
@@ -67,4 +70,54 @@ jobs:
                   rows = list(reader)
                   assert len(rows) == 1, f"Expected 1 summary row in {path}, got {len(rows)}"
                   print(f"OK: {path} -> obs_date={rows[0]['obs_date']}")
+          EOF
+
+  validate-databricks-job:
+    needs: validate-and-test
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      JOB_ID: ${{ inputs.job_id || '1037895151351575' }}
+
+    steps:
+      - name: Validate Databricks Job configuration
+        run: |
+          if [ -z "$DATABRICKS_HOST" ] || [ -z "$DATABRICKS_TOKEN" ]; then
+            echo "DATABRICKS_HOST or DATABRICKS_TOKEN not configured; skipping live Databricks job check."
+            exit 0
+          fi
+
+          python - << 'EOF'
+          import json
+          import os
+          import urllib.request
+
+          host = os.environ["DATABRICKS_HOST"].rstrip("/")
+          token = os.environ["DATABRICKS_TOKEN"]
+          job_id = os.environ["JOB_ID"]
+
+          req = urllib.request.Request(
+              f"{host}/api/2.1/jobs/get?job_id={job_id}",
+              headers={"Authorization": f"Bearer {token}"},
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              payload = json.loads(resp.read().decode("utf-8"))
+
+          settings = payload.get("settings", {})
+          git_source = settings.get("git_source", {})
+          assert git_source.get("git_branch") == "main", f"Unexpected branch: {git_source.get('git_branch')}"
+          assert "transit-reliability-pipeline" in git_source.get("git_url", ""), f"Unexpected repo: {git_source.get('git_url')}"
+
+          tasks = settings.get("tasks", [])
+          assert len(tasks) == 1, f"Expected 1 task, got {len(tasks)}"
+          task = tasks[0]
+          assert task.get("task_key") == "load_gold_delta"
+          py_task = task.get("spark_python_task", {})
+          assert py_task.get("python_file") == "src/load_databricks.py"
+          assert "--date" in py_task.get("parameters", []) and "{{job.parameters.obs_date}}" in py_task.get("parameters", [])
+
+          envs = settings.get("environments", [])
+          assert any(e.get("spec", {}).get("client") == "2" for e in envs), f"Expected client '2' in environments: {envs}"
+          print(f"Verified Databricks job {job_id} ({settings.get('name')}) cleanly.")
           EOF
