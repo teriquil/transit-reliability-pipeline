@@ -151,7 +151,10 @@ def test_run_transform_fails_when_zero_valid_rows(tmp_path: Path):
     )
 
     with pytest.raises(ValueError, match="zero valid weather rows"):
-        run_transform(data_root=tmp_path, ingest_date="2026-12-05")def test_normalize_transit_records_handles_invalid_counts_and_duplicates():
+        run_transform(data_root=tmp_path, ingest_date="2026-12-05")
+
+
+def test_normalize_transit_records_handles_invalid_counts_and_duplicates():
     envelope = {
         "payload": {
             "records": [
