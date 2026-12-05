@@ -151,4 +151,58 @@ def test_run_transform_fails_when_zero_valid_rows(tmp_path: Path):
     )
 
     with pytest.raises(ValueError, match="zero valid weather rows"):
-        run_transform(data_root=tmp_path, ingest_date="2026-12-05")
+        run_transform(data_root=tmp_path, ingest_date="2026-12-05")def test_normalize_transit_records_handles_invalid_counts_and_duplicates():
+    envelope = {
+        "payload": {
+            "records": [
+                {
+                    "timestamp_utc": "2026-12-05T07:00:00Z",
+                    "route_id": "LINE_1",
+                    "scheduled_trips": 10,
+                    "delayed_trips": 2,
+                    "avg_delay_min": 4.0,
+                },
+                {
+                    "timestamp_utc": "2026-12-05T07:00:00Z",
+                    "route_id": "LINE_1",
+                    "scheduled_trips": 10,
+                    "delayed_trips": 3,
+                    "avg_delay_min": 6.0,
+                },
+                {
+                    "timestamp_utc": "2026-12-05T08:00:00Z",
+                    "route_id": "LINE_1",
+                    "scheduled_trips": 10,
+                    "delayed_trips": 12,
+                    "avg_delay_min": 5.0,
+                },
+                {
+                    "timestamp_utc": "2026-12-05T09:00:00Z",
+                    "route_id": "LINE_1",
+                    "scheduled_trips": 0,
+                    "delayed_trips": 0,
+                    "avg_delay_min": 1.0,
+                },
+                {
+                    "timestamp_utc": "2026-12-05T10:00:00Z",
+                    "route_id": "LINE_1",
+                    "scheduled_trips": 8,
+                    "delayed_trips": 1,
+                    "avg_delay_min": 500.0,
+                },
+            ]
+        }
+    }
+
+    silver = normalize_transit_records(envelope)
+
+    assert len(silver) == 4
+    row_07 = silver[silver["hour_utc"] == 7].iloc[0]
+    assert bool(row_07["quality_ok"]) is True
+    assert row_07["delayed_trips"] == 3.0
+    assert row_07["avg_delay_min"] == 6.0
+    assert row_07["on_time_rate"] == 0.7
+
+    for hr in (8, 9, 10):
+        row = silver[silver["hour_utc"] == hr].iloc[0]
+        assert bool(row["quality_ok"]) is False
