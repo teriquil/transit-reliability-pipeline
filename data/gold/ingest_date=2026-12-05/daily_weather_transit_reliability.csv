@@ -1,0 +1,2 @@
+obs_date,joined_hours,valid_joined_hours,avg_temp_c,total_precip_mm,max_wind_kmh,avg_delay_min,avg_on_time_rate,total_delayed_trips,generated_at_utc
+2026-12-05,24,24,0.58,0.0,6.6,1.98,0.8333,32,2026-12-05T13:43:11.387538+00:00
