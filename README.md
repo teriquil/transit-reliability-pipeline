@@ -1,6 +1,6 @@
 # Transit Reliability Pipeline
 
-An end-to-end weather and transit reliability data pipeline (	ransit-reliability-pipeline) that extracts hourly weather and transit feed data, normalizes and joins records into Silver and Gold layers, exports local reporting datasets, and loads partitioned Gold summaries into Databricks Delta tables.
+An end-to-end weather and transit reliability data pipeline (	transit-reliability-pipeline) that extracts hourly weather and transit feed data, normalizes and joins records into Silver and Gold layers, exports local reporting datasets, and loads partitioned Gold summaries into Databricks Delta tables.
 
 ## Architecture & ETL Stages
 
@@ -15,7 +15,11 @@ An end-to-end weather and transit reliability data pipeline (	ransit-reliability
 - **Environment:** Client 2`n
 ## Local Setup & Git Hooks
 
-Use .venv, install equirements.txt plus uff and pytest, and run uff check src/ tests/, uff format --check src/ tests/, and pytest -v. .gitattributes enforces LF line endings, and .githooks/pre-commit (core.hooksPath = .githooks) auto-fixes/formats staged .py files and runs Ruff checks before committing.
+Use .venv, install 
+equirements.txt plus 
+uff and pytest, and run 
+uff check src/ tests/, 
+uff format --check src/ tests/, and pytest -v. .gitattributes enforces LF line endings, and .githooks/pre-commit (core.hooksPath = .githooks) auto-fixes/formats staged .py files and runs Ruff checks before committing.
 
 ## GitHub Actions CI/CD
 
