@@ -57,3 +57,26 @@ def test_build_gold_daily_summary_computes_valid_metrics():
     assert row["avg_temp_c"] == 4.0
     assert row["max_wind_kmh"] == 22.0
     assert row["total_precip_mm"] == 3.5
+def test_empty_hourly_payload_returns_empty_silver_and_gold():
+    silver = normalize_hourly_records({"payload": {"hourly": {}}})
+    gold = build_gold_daily_summary(silver)
+
+    assert silver.empty
+    assert list(silver.columns) == [
+        "observed_at_utc",
+        "obs_date",
+        "temp_c",
+        "precip_mm",
+        "wind_kmh",
+        "quality_ok",
+    ]
+    assert gold.empty
+    assert list(gold.columns) == [
+        "obs_date",
+        "total_rows",
+        "valid_rows",
+        "avg_temp_c",
+        "max_wind_kmh",
+        "total_precip_mm",
+        "generated_at_utc",
+    ]
