@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install ruff pytest
+
+      - name: Lint and check formatting with Ruff
+        run: |
+          ruff check src/
+          python -m compileall src/
+
+      - name: Run unit tests
+        run: |
+          if [ -d tests ] && [ -n "$(find tests -name 'test_*.py' -o -name '*_test.py')" ]; then
+            pytest -v
+          else
+            echo "No test files found under tests/; skipping pytest."
+          fi
+
+      - name: Validate Gold CSV partition schema
+        run: |
+          python - << 'EOF'
+          import csv
+          from pathlib import Path
+
+          expected_cols = [
+              "obs_date",
+              "joined_hours",
+              "valid_joined_hours",
+              "avg_temp_c",
+              "total_precip_mm",
+              "max_wind_kmh",
+              "avg_delay_min",
+              "avg_on_time_rate",
+              "total_delayed_trips",
+          ]
+
+          csv_files = sorted(Path("data/gold").glob("ingest_date=*/daily_weather_transit_reliability.csv"))
+          assert csv_files, "No Gold CSV partitions found under data/gold/"
+
+          for path in csv_files:
+              with path.open(newline="", encoding="utf-8") as f:
+                  reader = csv.DictReader(f)
+                  assert reader.fieldnames == expected_cols, f"Schema mismatch in {path}: {reader.fieldnames}"
+                  rows = list(reader)
+                  assert len(rows) == 1, f"Expected 1 summary row in {path}, got {len(rows)}"
+                  print(f"OK: {path} -> obs_date={rows[0]['obs_date']}")
+          EOF
