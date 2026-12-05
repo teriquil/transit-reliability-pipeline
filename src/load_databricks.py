@@ -1,13 +1,43 @@
 import argparse
 import importlib
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pyspark.sql import SparkSession
 
 
+@dataclass(frozen=True)
+class _FallbackField:
+    name: str
+    data_type: str
+    nullable: bool = True
+
+
+@dataclass(frozen=True)
+class _FallbackSchema:
+    fields: tuple[_FallbackField, ...]
+
+
 def _build_gold_schema() -> Any:
-    types_mod = importlib.import_module("pyspark.sql.types")
+    try:
+        types_mod = importlib.import_module("pyspark.sql.types")
+    except ModuleNotFoundError:
+        return _FallbackSchema(
+            fields=(
+                _FallbackField("obs_date", "string", False),
+                _FallbackField("joined_hours", "int", True),
+                _FallbackField("valid_joined_hours", "int", True),
+                _FallbackField("avg_temp_c", "double", True),
+                _FallbackField("total_precip_mm", "double", True),
+                _FallbackField("max_wind_kmh", "double", True),
+                _FallbackField("avg_delay_min", "double", True),
+                _FallbackField("avg_on_time_rate", "double", True),
+                _FallbackField("total_delayed_trips", "int", True),
+                _FallbackField("generated_at_utc", "string", True),
+            )
+        )
+
     return types_mod.StructType(
         [
             types_mod.StructField("obs_date", types_mod.StringType(), nullable=False),
