@@ -1,0 +1,71 @@
+name: Weather Reliability Pipeline
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies and audit tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pip-audit
+
+      - name: Audit dependencies for known vulnerabilities
+        run: pip-audit
+
+      - name: Run unit tests
+        run: pytest -v
+
+  scheduled-pipeline:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: test-and-security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Extract Bronze snapshot and transform to Silver/Gold
+        run: |
+          RUN_DATE=$(date -u +%F)
+          python -m src.extract --date "${RUN_DATE}" --data-dir data
+          python -m src.transform --date "${RUN_DATE}" --data-dir data
+          test -s "data/gold/ingest_date=${RUN_DATE}/weather_daily_summary.csv"
+
+      - name: Upload Gold summary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-weather-summary
+          path: data/gold/
+          if-no-files-found: error
