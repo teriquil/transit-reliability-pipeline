@@ -66,6 +66,7 @@ jobs:
               "avg_delay_min",
               "avg_on_time_rate",
               "total_delayed_trips",
+              "generated_at_utc",
           ]
 
           csv_files = sorted(Path("data/gold").glob("ingest_date=*/daily_weather_transit_reliability.csv"))
@@ -79,6 +80,7 @@ jobs:
                   assert reader.fieldnames == expected_cols, f"Schema mismatch in {path}: {reader.fieldnames}"
                   rows = list(reader)
                   assert len(rows) == 1, f"Expected 1 summary row in {path}, got {len(rows)}"
+                  assert rows[0]["generated_at_utc"], f"Missing generated_at_utc in {path}"
                   print(f"OK: {path} -> obs_date={rows[0]['obs_date']}")
           EOF
 
