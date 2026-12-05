@@ -15,16 +15,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out repository
-        id: checkout
-        continue-on-error: true
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          clean: true
-
-      - name: Fallback checkout with SHA-256 object format if needed
-        if: steps.checkout.outcome != 'success'
+      - name: Check out SHA-256 repository
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,8 +24,8 @@ jobs:
           rm -rf .git
           git init --initial-branch=main --object-format=sha256
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          git fetch --depth=1 origin "${{ github.ref_name }}"
-          git checkout -B "${{ github.ref_name }}" FETCH_HEAD
+          git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*"
+          git checkout -B "${{ github.ref_name }}" "origin/${{ github.ref_name }}"
 
       - name: Run Gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
@@ -63,10 +54,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-        with:
-          clean: true
+      - name: Check out SHA-256 repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf .git
+          git init --initial-branch=main --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch --depth=1 origin "${{ github.ref_name }}"
+          git checkout -B "${{ github.ref_name }}" FETCH_HEAD
 
       - name: Set up Python
         uses: actions/setup-python@v5
