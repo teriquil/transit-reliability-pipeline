@@ -106,9 +106,11 @@ jobs:
           import os
           import urllib.request
 
-          host = os.environ["DATABRICKS_HOST"].rstrip("/")
-          token = os.environ["DATABRICKS_TOKEN"]
-          job_id = os.environ["JOB_ID"]
+          host = os.environ["DATABRICKS_HOST"].strip().strip("[]").strip("/")
+          if not host.startswith(("http://", "https://")):
+              host = f"https://{host}"
+          token = os.environ["DATABRICKS_TOKEN"].strip()
+          job_id = os.environ["JOB_ID"].strip()
 
           req = urllib.request.Request(
               f"{host}/api/2.1/jobs/get?job_id={job_id}",
