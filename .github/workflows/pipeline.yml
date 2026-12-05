@@ -1,4 +1,4 @@
-name: Weather Reliability Pipeline
+name: Weather & Transit Reliability Pipeline
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
           cache: "pip"
 
       - name: Install dependencies and audit tools
@@ -48,7 +48,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
           cache: "pip"
 
       - name: Install dependencies
@@ -56,16 +56,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Extract Bronze snapshot and transform to Silver/Gold
+      - name: Extract Bronze snapshots and transform to Silver/Gold
         run: |
           RUN_DATE=$(date -u +%F)
           python -m src.extract --date "${RUN_DATE}" --data-dir data
+          python -m src.extract_transit --date "${RUN_DATE}" --data-dir data
           python -m src.transform --date "${RUN_DATE}" --data-dir data
           test -s "data/gold/ingest_date=${RUN_DATE}/weather_daily_summary.csv"
+          test -s "data/gold/ingest_date=${RUN_DATE}/daily_weather_transit_reliability.csv"
 
       - name: Upload Gold summary artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gold-weather-summary
+          name: gold-reliability-summary
           path: data/gold/
           if-no-files-found: error

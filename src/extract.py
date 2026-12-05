@@ -40,7 +40,7 @@ def save_bronze_snapshot(
         "source": "open-meteo",
         "payload": payload,
     }
-    target_dir = output_root / "bronze" / f"ingest_date={ingest_date}"
+    target_dir = output_root / "bronze" / "weather" / f"ingest_date={ingest_date}"
     target_dir.mkdir(parents=True, exist_ok=True)
     target_file = target_dir / "raw_weather.json"
     target_file.write_text(json.dumps(envelope, indent=2), encoding="utf-8")
@@ -66,7 +66,7 @@ def main() -> None:
         output_root=args.data_dir,
         ingest_date=args.date,
     )
-    print(f"Wrote Bronze snapshot to {written}")
+    print(f"Wrote Weather Bronze snapshot to {written}")
 
 
 if __name__ == "__main__":
