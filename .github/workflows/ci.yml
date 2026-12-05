@@ -19,19 +19,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        id: checkout
-        continue-on-error: true
         uses: actions/checkout@v4
         with:
           ref: refs/heads/main
           fetch-depth: 0
-
-      - name: Retry checkout with Git protocol v1 on failure
-        if: steps.checkout.outcome == 'failure'
-        run: |
-          git config --global protocol.version 1
-          git -c protocol.version=1 fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
-          git checkout -B main refs/remotes/origin/main
 
       - name: Set up Python
         uses: actions/setup-python@v5
