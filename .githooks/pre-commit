@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_py=$(git diff --cached --name-only --diff-filter=ACM -- '*.py' || true)
+if [ -n "$staged_py" ]; then
+  ruff check --fix $staged_py
+  ruff format $staged_py
+  git add $staged_py
+fi
+
+ruff check src/ tests/
+ruff format --check src/ tests/

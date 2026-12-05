@@ -43,6 +43,7 @@ jobs:
       - name: Lint and check formatting with Ruff
         run: |
           ruff check src/ tests/
+          ruff format --check src/ tests/
           python -m compileall src/ tests/
 
       - name: Run unit tests
