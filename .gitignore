@@ -142,3 +142,5 @@ __marimo__/
 # Windows artifacts
 Thumbs.db
 Desktop.ini
+# Local SQLite database files
+*.db
