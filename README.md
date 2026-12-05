@@ -11,7 +11,7 @@ An end-to-end weather and transit reliability data pipeline (	transit-reliabilit
 
 ## Databricks Job Configuration
 
-- **Workspace:** https://dbc-8783f54b-6920.cloud.databricks.com`n- **Job ID:** 1037895151351575`n- **Git Source:** main branch of 	ransit-reliability-pipeline`n- **Task:** load_gold_delta (src/load_databricks.py --date {{job.parameters.obs_date}})
+- **Workspace:** https://dbc-8783f54b-6920.cloud.databricks.com`n- **Job ID:** 1037895151351575`n- **Git Source:** main branch of 	transit-reliability-pipeline`n- **Task:** load_gold_delta (src/load_databricks.py --date {{job.parameters.obs_date}})
 - **Environment:** Client 2`n
 ## Local Setup & Git Hooks
 
@@ -23,4 +23,4 @@ uff format --check src/ tests/, and pytest -v. .gitattributes enforces LF line e
 
 ## GitHub Actions CI/CD
 
-.github/workflows/ci.yml runs on push to main, pull_request to main, and workflow_dispatch (job_id input defaulting to 1037895151351575), using a SHA-256 git init --object-format=sha256 checkout and running alidate-and-test followed by alidate-databricks-job (both required status checks on main).
+.github/workflows/ci.yml runs on push to main, pull_request to main, and workflow_dispatch (job_id input defaulting to 1037895151351575), using a SHA-256 git init --object-format=sha256 checkout and running #alidate-and-test followed by #alidate-databricks-job (both required status checks on main).
