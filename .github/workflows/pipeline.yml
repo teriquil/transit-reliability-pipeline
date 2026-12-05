@@ -16,9 +16,25 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
+        id: checkout
+        continue-on-error: true
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          clean: true
+
+      - name: Fallback checkout with SHA-256 object format if needed
+        if: steps.checkout.outcome != 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf .git
+          git init --initial-branch=main --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch --depth=1 origin "${{ github.ref_name }}"
+          git checkout -B "${{ github.ref_name }}" FETCH_HEAD
 
       - name: Run Gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
@@ -49,6 +65,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
+        with:
+          clean: true
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -76,4 +94,3 @@ jobs:
           name: gold-reliability-summary
           path: data/gold/
           if-no-files-found: error
-
