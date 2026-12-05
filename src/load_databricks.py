@@ -41,15 +41,31 @@ def _build_gold_schema() -> Any:
     return types_mod.StructType(
         [
             types_mod.StructField("obs_date", types_mod.StringType(), nullable=False),
-            types_mod.StructField("joined_hours", types_mod.IntegerType(), nullable=True),
-            types_mod.StructField("valid_joined_hours", types_mod.IntegerType(), nullable=True),
+            types_mod.StructField(
+                "joined_hours", types_mod.IntegerType(), nullable=True
+            ),
+            types_mod.StructField(
+                "valid_joined_hours", types_mod.IntegerType(), nullable=True
+            ),
             types_mod.StructField("avg_temp_c", types_mod.DoubleType(), nullable=True),
-            types_mod.StructField("total_precip_mm", types_mod.DoubleType(), nullable=True),
-            types_mod.StructField("max_wind_kmh", types_mod.DoubleType(), nullable=True),
-            types_mod.StructField("avg_delay_min", types_mod.DoubleType(), nullable=True),
-            types_mod.StructField("avg_on_time_rate", types_mod.DoubleType(), nullable=True),
-            types_mod.StructField("total_delayed_trips", types_mod.IntegerType(), nullable=True),
-            types_mod.StructField("generated_at_utc", types_mod.StringType(), nullable=True),
+            types_mod.StructField(
+                "total_precip_mm", types_mod.DoubleType(), nullable=True
+            ),
+            types_mod.StructField(
+                "max_wind_kmh", types_mod.DoubleType(), nullable=True
+            ),
+            types_mod.StructField(
+                "avg_delay_min", types_mod.DoubleType(), nullable=True
+            ),
+            types_mod.StructField(
+                "avg_on_time_rate", types_mod.DoubleType(), nullable=True
+            ),
+            types_mod.StructField(
+                "total_delayed_trips", types_mod.IntegerType(), nullable=True
+            ),
+            types_mod.StructField(
+                "generated_at_utc", types_mod.StringType(), nullable=True
+            ),
         ]
     )
 
@@ -60,11 +76,7 @@ def load_gold_to_delta(
     target_table: str,
 ) -> None:
     gold_schema = _build_gold_schema()
-    df = (
-        spark.read.option("header", "true")
-        .schema(gold_schema)
-        .csv(volume_csv_path)
-    )
+    df = spark.read.option("header", "true").schema(gold_schema).csv(volume_csv_path)
 
     if df.isEmpty():
         raise ValueError(f"Gold CSV in Volume is empty: {volume_csv_path}")
@@ -114,14 +126,24 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Upsert Gold reliability CSV from Unity Catalog Volume into a Delta table"
     )
-    parser.add_argument("--date", type=str, required=True, help="Partition date YYYY-MM-DD")
-    parser.add_argument("--catalog", type=str, default="main", help="Unity Catalog name")
-    parser.add_argument("--schema", type=str, default="transit_reliability", help="Schema name")
-    parser.add_argument("--volume", type=str, default="lakehouse_data", help="UC Volume name")
+    parser.add_argument(
+        "--date", type=str, required=True, help="Partition date YYYY-MM-DD"
+    )
+    parser.add_argument(
+        "--catalog", type=str, default="main", help="Unity Catalog name"
+    )
+    parser.add_argument(
+        "--schema", type=str, default="transit_reliability", help="Schema name"
+    )
+    parser.add_argument(
+        "--volume", type=str, default="lakehouse_data", help="UC Volume name"
+    )
     args = parser.parse_args()
 
     sql_mod = importlib.import_module("pyspark.sql")
-    spark = sql_mod.SparkSession.builder.appName("TransitReliabilityGoldDeltaLoad").getOrCreate()
+    spark = sql_mod.SparkSession.builder.appName(
+        "TransitReliabilityGoldDeltaLoad"
+    ).getOrCreate()
 
     volume_csv_path = (
         f"/Volumes/{args.catalog}/{args.schema}/{args.volume}"

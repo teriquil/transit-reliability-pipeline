@@ -1,9 +1,9 @@
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-import requests
 
+import requests
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 
@@ -33,7 +33,7 @@ def save_bronze_snapshot(
     output_root: Path,
     ingest_date: str,
 ) -> Path:
-    fetched_at = datetime.now(timezone.utc).isoformat()
+    fetched_at = datetime.now(UTC).isoformat()
     envelope = {
         "ingested_at_utc": fetched_at,
         "ingest_date": ingest_date,
@@ -48,13 +48,15 @@ def save_bronze_snapshot(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Extract raw Open-Meteo data to Bronze")
+    parser = argparse.ArgumentParser(
+        description="Extract raw Open-Meteo data to Bronze"
+    )
     parser.add_argument("--lat", type=float, default=52.4064, help="Latitude")
     parser.add_argument("--lon", type=float, default=16.9252, help="Longitude")
     parser.add_argument(
         "--date",
         type=str,
-        default=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        default=datetime.now(UTC).strftime("%Y-%m-%d"),
         help="Partition date in YYYY-MM-DD format",
     )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))

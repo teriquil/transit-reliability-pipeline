@@ -1,7 +1,8 @@
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
 import requests
 
 
@@ -49,7 +50,9 @@ def fetch_transit_payload(
 
     return {
         "route_id": route_id,
-        "records": build_sample_transit_records(ingest_date=ingest_date, route_id=route_id),
+        "records": build_sample_transit_records(
+            ingest_date=ingest_date, route_id=route_id
+        ),
     }
 
 
@@ -59,7 +62,7 @@ def save_transit_bronze_snapshot(
     ingest_date: str,
 ) -> Path:
     envelope = {
-        "ingested_at_utc": datetime.now(timezone.utc).isoformat(),
+        "ingested_at_utc": datetime.now(UTC).isoformat(),
         "ingest_date": ingest_date,
         "source": "transit-feed",
         "payload": payload,
@@ -76,11 +79,13 @@ def main() -> None:
     parser.add_argument(
         "--date",
         type=str,
-        default=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        default=datetime.now(UTC).strftime("%Y-%m-%d"),
         help="Partition date in YYYY-MM-DD format",
     )
     parser.add_argument("--route-id", type=str, default="LINE_1")
-    parser.add_argument("--url", type=str, default=None, help="Optional transit JSON API endpoint")
+    parser.add_argument(
+        "--url", type=str, default=None, help="Optional transit JSON API endpoint"
+    )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     args = parser.parse_args()
 

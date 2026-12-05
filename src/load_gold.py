@@ -1,8 +1,8 @@
 import argparse
-from pathlib import Path
 import sqlite3
-import pandas as pd
+from pathlib import Path
 
+import pandas as pd
 
 CREATE_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS daily_weather_transit_reliability (
@@ -79,8 +79,12 @@ def load_gold_to_sqlite(gold_csv: Path, db_path: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Load Gold reliability CSV into SQLite")
-    parser.add_argument("--date", type=str, required=True, help="Partition date YYYY-MM-DD")
+    parser = argparse.ArgumentParser(
+        description="Load Gold reliability CSV into SQLite"
+    )
+    parser.add_argument(
+        "--date", type=str, required=True, help="Partition date YYYY-MM-DD"
+    )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--db-path", type=Path, default=None)
     args = parser.parse_args()

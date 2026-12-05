@@ -1,7 +1,8 @@
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
 import pandas as pd
 
 
@@ -65,9 +66,9 @@ def normalize_hourly_records(raw_envelope: dict) -> pd.DataFrame:
     )
 
     silver = silver.dropna(subset=["observed_at_utc"]).sort_values("observed_at_utc")
-    silver = silver.drop_duplicates(subset=["observed_at_utc"], keep="last").reset_index(
-        drop=True
-    )
+    silver = silver.drop_duplicates(
+        subset=["observed_at_utc"], keep="last"
+    ).reset_index(drop=True)
     return silver
 
 
@@ -85,8 +86,8 @@ def build_gold_daily_summary(silver_df: pd.DataFrame) -> pd.DataFrame:
             ]
         )
 
-    valid_df = silver_df[silver_df["quality_ok"] == True].copy()  # noqa: E712
-    generated_at = datetime.now(timezone.utc).isoformat()
+    valid_df = silver_df[silver_df["quality_ok"] == True].copy()
+    generated_at = datetime.now(UTC).isoformat()
 
     rows = []
     for obs_date, group in silver_df.groupby("obs_date", sort=True):
@@ -94,8 +95,8 @@ def build_gold_daily_summary(silver_df: pd.DataFrame) -> pd.DataFrame:
         rows.append(
             {
                 "obs_date": obs_date,
-                "total_rows": int(len(group)),
-                "valid_rows": int(len(valid_group)),
+                "total_rows": len(group),
+                "valid_rows": len(valid_group),
                 "avg_temp_c": (
                     round(float(valid_group["temp_c"].mean()), 2)
                     if not valid_group.empty
@@ -140,7 +141,9 @@ def normalize_transit_records(raw_envelope: dict) -> pd.DataFrame:
     delayed = pd.to_numeric(df.get("delayed_trips"), errors="coerce")
     delay_min = pd.to_numeric(df.get("avg_delay_min"), errors="coerce")
     route_series = (
-        df.get("route_id", pd.Series(["UNKNOWN"] * len(df))).fillna("UNKNOWN").astype(str)
+        df.get("route_id", pd.Series(["UNKNOWN"] * len(df)))
+        .fillna("UNKNOWN")
+        .astype(str)
     )
 
     valid_mask = (
@@ -214,22 +217,20 @@ def build_joined_reliability_tables(
     if joined_hourly.empty:
         return joined_hourly, pd.DataFrame(columns=gold_cols)
 
-    valid_mask = (
-        joined_hourly["quality_ok_weather"] == True  # noqa: E712
-    ) & (
-        joined_hourly["quality_ok_transit"] == True  # noqa: E712
+    valid_mask = (joined_hourly["quality_ok_weather"] == True) & (
+        joined_hourly["quality_ok_transit"] == True
     )
     valid_joined = joined_hourly[valid_mask].copy()
 
-    generated_at = datetime.now(timezone.utc).isoformat()
+    generated_at = datetime.now(UTC).isoformat()
     gold_rows = []
     for obs_date, group in joined_hourly.groupby("obs_date", sort=True):
         valid_group = valid_joined[valid_joined["obs_date"] == obs_date]
         gold_rows.append(
             {
                 "obs_date": obs_date,
-                "joined_hours": int(len(group)),
-                "valid_joined_hours": int(len(valid_group)),
+                "joined_hours": len(group),
+                "valid_joined_hours": len(valid_group),
                 "avg_temp_c": (
                     round(float(valid_group["temp_c"].mean()), 2)
                     if not valid_group.empty
@@ -268,7 +269,13 @@ def build_joined_reliability_tables(
 
 
 def _resolve_weather_bronze_path(data_root: Path, ingest_date: str) -> Path:
-    partitioned = data_root / "bronze" / "weather" / f"ingest_date={ingest_date}" / "raw_weather.json"
+    partitioned = (
+        data_root
+        / "bronze"
+        / "weather"
+        / f"ingest_date={ingest_date}"
+        / "raw_weather.json"
+    )
     legacy = data_root / "bronze" / f"ingest_date={ingest_date}" / "raw_weather.json"
     if partitioned.exists():
         return partitioned
@@ -278,7 +285,9 @@ def _resolve_weather_bronze_path(data_root: Path, ingest_date: str) -> Path:
 
 
 def run_transform(data_root: Path, ingest_date: str) -> tuple[Path, Path]:
-    weather_bronze_file = _resolve_weather_bronze_path(data_root=data_root, ingest_date=ingest_date)
+    weather_bronze_file = _resolve_weather_bronze_path(
+        data_root=data_root, ingest_date=ingest_date
+    )
     raw_weather = json.loads(weather_bronze_file.read_text(encoding="utf-8"))
     silver_df = normalize_hourly_records(raw_weather)
     gold_df = build_gold_daily_summary(silver_df)
@@ -300,7 +309,11 @@ def run_transform(data_root: Path, ingest_date: str) -> tuple[Path, Path]:
     gold_df.to_csv(gold_path, index=False)
 
     transit_bronze_file = (
-        data_root / "bronze" / "transit" / f"ingest_date={ingest_date}" / "raw_transit.json"
+        data_root
+        / "bronze"
+        / "transit"
+        / f"ingest_date={ingest_date}"
+        / "raw_transit.json"
     )
     if transit_bronze_file.exists():
         raw_transit = json.loads(transit_bronze_file.read_text(encoding="utf-8"))
@@ -311,7 +324,10 @@ def run_transform(data_root: Path, ingest_date: str) -> tuple[Path, Path]:
         joined_hourly_df, reliability_gold_df = build_joined_reliability_tables(
             silver_df, transit_silver_df
         )
-        if reliability_gold_df.empty or int(reliability_gold_df["valid_joined_hours"].sum()) == 0:
+        if (
+            reliability_gold_df.empty
+            or int(reliability_gold_df["valid_joined_hours"].sum()) == 0
+        ):
             raise ValueError(
                 f"Data quality check failed for {ingest_date}: zero valid joined weather-transit rows"
             )
@@ -325,12 +341,18 @@ def run_transform(data_root: Path, ingest_date: str) -> tuple[Path, Path]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Transform Bronze snapshots to Silver & Gold")
-    parser.add_argument("--date", type=str, required=True, help="Partition date YYYY-MM-DD")
+    parser = argparse.ArgumentParser(
+        description="Transform Bronze snapshots to Silver & Gold"
+    )
+    parser.add_argument(
+        "--date", type=str, required=True, help="Partition date YYYY-MM-DD"
+    )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     args = parser.parse_args()
 
-    silver_path, gold_path = run_transform(data_root=args.data_dir, ingest_date=args.date)
+    silver_path, gold_path = run_transform(
+        data_root=args.data_dir, ingest_date=args.date
+    )
     print(f"Wrote Silver to {silver_path} and Gold to {gold_path}")
 
 

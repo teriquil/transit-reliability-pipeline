@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import pytest
 
 from src.transform import (
@@ -127,7 +128,9 @@ def test_weather_and_transit_join_into_daily_reliability():
 
     weather_silver = normalize_hourly_records(weather_envelope)
     transit_silver = normalize_transit_records(transit_envelope)
-    joined_hourly, gold = build_joined_reliability_tables(weather_silver, transit_silver)
+    joined_hourly, gold = build_joined_reliability_tables(
+        weather_silver, transit_silver
+    )
 
     assert len(joined_hourly) == 2
     assert len(gold) == 1

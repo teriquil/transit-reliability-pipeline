@@ -145,7 +145,9 @@ def test_entrypoint_builds_expected_volume_path_and_sql(monkeypatch) -> None:
     )
     assert fake_spark.read_paths == [expected_path]
 
-    assert fake_spark.sql_calls, "Expected SQL statements for Delta table creation and merge"
+    assert fake_spark.sql_calls, (
+        "Expected SQL statements for Delta table creation and merge"
+    )
     all_blobs: list[str] = []
     for query, args, kwargs in fake_spark.sql_calls:
         all_blobs.append(query)

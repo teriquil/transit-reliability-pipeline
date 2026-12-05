@@ -1,11 +1,14 @@
-from pathlib import Path
 import sqlite3
+from pathlib import Path
+
 import pytest
 
 from src.load_gold import load_gold_to_sqlite
 
 
-def _write_gold_csv(csv_path: Path, obs_date: str, avg_delay_min: float, total_delayed_trips: int) -> None:
+def _write_gold_csv(
+    csv_path: Path, obs_date: str, avg_delay_min: float, total_delayed_trips: int
+) -> None:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     csv_path.write_text(
         "obs_date,joined_hours,valid_joined_hours,avg_temp_c,total_precip_mm,max_wind_kmh,avg_delay_min,avg_on_time_rate,total_delayed_trips,generated_at_utc\n"
