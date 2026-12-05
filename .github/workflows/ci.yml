@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -78,7 +80,7 @@ jobs:
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-      JOB_ID: ${{ inputs.job_id || '1037895151351575' }}
+      JOB_ID: ${{ inputs.job_id }}
 
     steps:
       - name: Validate Databricks Job configuration
@@ -88,6 +90,7 @@ jobs:
             exit 0
           fi
 
+          JOB_ID="${JOB_ID:-1037895151351575}"
           python - << 'EOF'
           import json
           import os
